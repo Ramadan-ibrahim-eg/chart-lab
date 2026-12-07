@@ -31,7 +31,7 @@ Sitemap: ${SITE_URL}/sitemap.xml
 }
 
 function sitemapXml() {
-  const pages = ["/", "/create", "/about", "/privacy", "/cookies", "/terms"];
+  const pages = ["/", "/create", "/about", "/privacy", "/cookies", "/terms", "/extension-privacy"];
   const urls = pages
     .map(
       (p) =>
@@ -67,9 +67,11 @@ Chart Lab is a PWA. Add it to your home screen and it opens directly to the char
 - [Privacy](${SITE_URL}/privacy): privacy policy
 - [Cookies](${SITE_URL}/cookies): cookie policy
 - [Terms](${SITE_URL}/terms): terms of use
+- [Extension privacy](${SITE_URL}/extension-privacy): privacy policy of the Excel to Chart browser extension
 
 ## Contact
 - GitHub: https://github.com/Ramadan-ibrahim-eg/chart-lab
+- Email: autex.cc@gmail.com
 `;
 }
 

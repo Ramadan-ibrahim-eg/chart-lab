@@ -19,7 +19,12 @@ import { renderAbout } from "./views/about.js";
 import { renderPrivacy } from "./views/privacy.js";
 import { renderCookies } from "./views/cookies.js";
 import { renderTerms } from "./views/terms.js";
+import { renderExtensionPrivacy } from "./views/extension-privacy.js";
 import { OG_IMAGE_BASE64, OG_IMAGE_MIME } from "./public/og-image.js";
+import { XLSX_JS } from "./public/xlsx-lib.js";
+import { IMPORT_JS } from "./public/import-lib.js";
+import { ADS_LOADER_JS, renderAdFrame, AD_FRAME_CSP } from "./public/ads.js";
+import { FONT_LATIN_B64, FONT_LATIN_EXT_B64 } from "./public/fonts.js";
 // Security headers applied to every response.
 const SECURITY_HEADERS = {
   "X-Content-Type-Options": "nosniff",
@@ -28,11 +33,12 @@ const SECURITY_HEADERS = {
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
 "Content-Security-Policy":
   "default-src 'self'; " +
-  "img-src 'self' data: blob:; " +
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-  "script-src 'self'; " +
-  "connect-src 'self'; " +
-  "font-src 'self' https://fonts.gstatic.com; " +
+  "img-src 'self' data: blob: https:; " +
+  "style-src 'self' 'unsafe-inline'; " +
+  "script-src 'self' 'unsafe-inline' https://bauval.org; " +
+  "connect-src 'self' https:; " +
+  "frame-src https:; " +
+  "font-src 'self'; " +
   "base-uri 'self'; " +
   "form-action 'self'; " +
   "frame-ancestors 'none';",
@@ -58,6 +64,19 @@ export default {
 
     try {
       // Static assets served from the Worker itself.
+      if ((path === "/fonts/inter-latin.woff2" || path === "/fonts/inter-latin-ext.woff2") && method === "GET") {
+        const b64 = path === "/fonts/inter-latin.woff2" ? FONT_LATIN_B64 : FONT_LATIN_EXT_B64;
+        const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        return withSecurityHeaders(
+          new Response(bin, {
+            headers: {
+              "Content-Type": "font/woff2",
+              "Cache-Control": "public, max-age=31536000",
+              "Access-Control-Allow-Origin": "*",
+            },
+          })
+        );
+      }
       if (path === "/styles.css" && method === "GET") {
         return withSecurityHeaders(
           new Response(STYLES, {
@@ -118,6 +137,43 @@ if (path === "/og-image.png" && method === "GET") {
         );
       }
 
+      if ((path === "/xlsx.js" || path === "/import.js") && method === "GET") {
+        return withSecurityHeaders(
+          new Response(path === "/xlsx.js" ? XLSX_JS : IMPORT_JS, {
+            headers: {
+              "Content-Type": "application/javascript; charset=utf-8",
+              "Cache-Control": "public, max-age=3600",
+            },
+          })
+        );
+      }
+
+      // Ads: loader script (same origin) and the isolated ad frames (the only pages that load third-party code).
+      if (path === "/ads.js" && method === "GET") {
+        return withSecurityHeaders(
+          new Response(ADS_LOADER_JS, {
+            headers: {
+              "Content-Type": "application/javascript; charset=utf-8",
+              "Cache-Control": "no-cache",
+            },
+          })
+        );
+      }
+
+      if ((path === "/ad/728" || path === "/ad/300" || path === "/ad/320") && method === "GET") {
+        const html = renderAdFrame(path.slice(4));
+        return new Response(html, {
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "public, max-age=300",
+            "X-Content-Type-Options": "nosniff",
+            "X-Frame-Options": "SAMEORIGIN",
+            "Referrer-Policy": "strict-origin-when-cross-origin",
+            "Content-Security-Policy": AD_FRAME_CSP,
+          },
+        });
+      }
+
       if (path === "/theme.js" && method === "GET") {
         return withSecurityHeaders(
           new Response(THEME_JS, {
@@ -166,6 +222,16 @@ if (path === "/cookies" && method === "GET") {
     description: "Chart Lab cookie policy. We do not use cookies.",
     path: "/cookies",
     content: renderCookies(),
+  });
+  return withSecurityHeaders(htmlResponse(html));
+}
+
+if (path === "/extension-privacy" && method === "GET") {
+  const html = renderLayout({
+    title: "Extension Privacy Policy",
+    description: "Privacy policy of the Chart Lab Excel to Chart browser extension.",
+    path: "/extension-privacy",
+    content: renderExtensionPrivacy(),
   });
   return withSecurityHeaders(htmlResponse(html));
 }

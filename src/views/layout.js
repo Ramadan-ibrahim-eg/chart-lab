@@ -67,6 +67,9 @@ export function renderLayout({ title, description, path, content, token, jsonLd 
   <link rel="canonical" href="${canonical}">
   <meta name="theme-color" content="#116782">
 
+  <!-- Google Search Console verification -->
+  <meta name="google-site-verification" content="RJ9tKtaRZuX53ZyzTto9WYygzJ08rvuwbOWzJlk5lMY" />
+
   <!-- Open Graph -->
   <meta property="og:title" content="${escapeHtml(fullTitle)}">
   <meta property="og:description" content="${escapeHtml(description)}">
@@ -84,9 +87,7 @@ export function renderLayout({ title, description, path, content, token, jsonLd 
   <meta name="twitter:image" content="${SITE.url}/og-image.png">
 
   <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 
   <!-- Icons & PWA -->
   <link rel="icon" type="image/svg+xml" href="${SITE.logoUrl}">
@@ -94,7 +95,7 @@ export function renderLayout({ title, description, path, content, token, jsonLd 
   <link rel="manifest" href="/manifest.json">
 
   <!-- Styles -->
-  <link rel="stylesheet" href="/styles.css?v=2">
+  <link rel="stylesheet" href="/styles.css?v=9">
   <script src="/theme.js"></script>
 
   ${tokenMeta}
@@ -102,10 +103,6 @@ export function renderLayout({ title, description, path, content, token, jsonLd 
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
-
-  <div class="ad-slot ad-top" role="complementary" aria-label="Advertisement">
-    <span class="ad-label">${AD_SLOTS.top.label}</span>
-  </div>
 
   <header class="site-header">
     <div class="container header-inner">
@@ -120,12 +117,18 @@ export function renderLayout({ title, description, path, content, token, jsonLd 
     </div>
   </header>
 
+  <div class="ad-slot ad-top" role="complementary" aria-label="Advertisement">
+    <span class="ad-label">${AD_SLOTS.top.label}</span>
+    <div class="ad-box ad-box-top" data-ad="top"><script src="/ads.js?v=4"></script></div>
+  </div>
+
   <main id="main" class="container">
     ${content}
   </main>
 
   <div class="ad-slot ad-bottom" role="complementary" aria-label="Advertisement">
     <span class="ad-label">${AD_SLOTS.bottom.label}</span>
+    <div class="ad-box ad-box-bottom" data-ad="bottom"><script src="/ads.js?v=4"></script></div>
   </div>
 
   <footer class="site-footer">
@@ -134,26 +137,12 @@ export function renderLayout({ title, description, path, content, token, jsonLd 
       <p>© ${new Date().getFullYear()} ${SITE.name}. All rights reserved.</p>
       <p class="footer-links">
         <a href="${SITE.githubUrl}" rel="noopener">GitHub</a>
+        <a href="https://www.youtube.com/@divctor" rel="noopener">YouTube</a> <a href="https://www.facebook.com/profile.php?id=61597051409639" rel="noopener">Facebook</a>
+        <a href="https://www.ramadan-ibrahim.workers.dev" rel="noopener">Built by Ramadan Ibrahim</a>
       </p>
     </div>
   </footer>
   ${appScript}
 </body>
 </html>`;
-}
-
-/**
- * JSON-LD for the home page — WebApplication schema.
- */
-export function homeJsonLd() {
-  return {
-    "@context": "https://schema.org",
-    "@type": "WebApplication",
-    name: SITE.name,
-    url: SITE.url,
-    description: SITE.description,
-    applicationCategory: "UtilitiesApplication",
-    operatingSystem: "Any",
-    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-  };
 }

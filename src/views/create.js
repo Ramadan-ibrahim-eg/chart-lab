@@ -29,6 +29,13 @@ export function renderCreate() {
       <fieldset class="form-section">
         <legend>2. Your data</legend>
 
+        <div class="field import-field">
+          <label for="file-import">Import from Excel or CSV <span class="optional">(optional)</span></label>
+          <input type="file" id="file-import" accept=".xlsx,.xls,.csv">
+          <p class="hint">Column A is the labels, columns B to F are the numbers. Up to 100 rows, 5 number columns and 2 MB. The first sheet is used. Pick the chart type first (Bar is used if you don't). The file is read in your browser and is not uploaded.</p>
+          <p class="hint import-note" id="import-note" hidden></p>
+        </div>
+
         <div class="field">
           <label for="data">Data <span class="required">*</span></label>
           <input type="text" id="data" name="data" required

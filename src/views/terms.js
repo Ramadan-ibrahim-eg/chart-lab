@@ -5,6 +5,7 @@ export function renderTerms() {
   return `
     <section class="page-content">
       <h1>Terms of Use</h1>
+      <p class="last-updated">Last updated: 2026-11-30</p>
 
 
       <h2>Acceptance</h2>
@@ -26,6 +27,19 @@ export function renderTerms() {
         <li>Attempt to disrupt or overload the service.</li>
         <li>Resell or rebrand Chart Lab itself as your own product.</li>
       </ul>
+
+      <h2>File import and the extension</h2>
+      <p>
+        You may import Excel and CSV files to create charts, within the stated
+        limits (2 MB, 100 rows, 5 number columns). You are responsible for
+        having the right to use the data you import and to send it to the chart
+        service. The extension is experimental and is provided "as is" under the
+        same terms as Chart Lab. Imported data is drawn as given; check the
+        chart before you rely on it.
+      </p>
+      <p>
+        Questions about these terms: <a href="mailto:autex.cc@gmail.com">autex.cc@gmail.com</a>.
+      </p>
 
       <h2>No warranty</h2>
       <p>

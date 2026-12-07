@@ -125,6 +125,148 @@ for (let i = 2; i <= 5; i++) {
     }
   });
 
+  // ---- Import from the Excel-to-Chart extension (URL fragment, never sent to the server) ----
+  // Fragment looks like #import=<base64url JSON>. The browser keeps it on the device.
+  var IMPORT_LIMITS = { hash: 40000, values: 100, sets: 5, label: 40 };
+  var IMPORT_TYPES = ["bar", "line", "area", "stacked-bar", "pie", "donut", "radar", "scatter"];
+  var NUM_RE = /^-?\\d+(\\.\\d+)?$/;
+
+  function importFail(msg) {
+    showError("Import failed: " + msg);
+  }
+
+  function decodeImport(h) {
+    var b64 = h.slice(8).split("-").join("+").split("_").join("/");
+    while (b64.length % 4) b64 += "=";
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
+  function applyImport() {
+    var h = window.location.hash;
+    if (h.indexOf("#import=") !== 0) return;
+    // Remove the fragment right away so a refresh or a shared link does not carry the data.
+    try { history.replaceState(null, "", window.location.pathname); } catch (_) {}
+    if (h.length > IMPORT_LIMITS.hash) return importFail("the data is too large.");
+    var d;
+    try { d = decodeImport(h); } catch (_) { return importFail("the data could not be read."); }
+    fillFromPayload(d);
+  }
+
+  // Validates an import payload (from the extension or from an uploaded file),
+  // fills the form and draws the chart.
+  function fillFromPayload(d) {
+    if (!d || d.v !== 1 || IMPORT_TYPES.indexOf(d.type) === -1) return importFail("unsupported data.");
+
+    var isScatter = d.type === "scatter";
+    var dataStr = "";
+    var extra = [];
+    var scatterText = "";
+    if (isScatter) {
+      if (!Array.isArray(d.points) || !d.points.length) return importFail("no points.");
+      if (d.points.length > IMPORT_LIMITS.values) return importFail("more than " + IMPORT_LIMITS.values + " points.");
+      var lines = [];
+      for (var i = 0; i < d.points.length; i++) {
+        var p = d.points[i];
+        if (!Array.isArray(p) || p.length !== 2 || !NUM_RE.test(String(p[0])) || !NUM_RE.test(String(p[1]))) {
+          return importFail("a point is not numeric.");
+        }
+        lines.push(p[0] + "," + p[1]);
+      }
+      scatterText = lines.join(String.fromCharCode(10));
+    } else {
+      if (!Array.isArray(d.sets) || !d.sets.length) return importFail("no numbers.");
+      if (d.sets.length > IMPORT_LIMITS.sets) return importFail("more than " + IMPORT_LIMITS.sets + " datasets.");
+      var n = d.sets[0].length;
+      var strs = [];
+      for (var k = 0; k < d.sets.length; k++) {
+        var set = d.sets[k];
+        if (!Array.isArray(set) || set.length !== n || n === 0) return importFail("datasets differ in length.");
+        if (n > IMPORT_LIMITS.values) return importFail("more than " + IMPORT_LIMITS.values + " values.");
+        for (var j = 0; j < set.length; j++) {
+          if (!NUM_RE.test(String(set[j]))) return importFail("a value is not a number.");
+        }
+        strs.push(set.join(","));
+      }
+      dataStr = strs[0];
+      extra = strs.slice(1);
+    }
+    var labelStr = "";
+    if (d.labels !== undefined) {
+      if (!Array.isArray(d.labels) || d.labels.length > IMPORT_LIMITS.values) return importFail("bad labels.");
+      for (var m = 0; m < d.labels.length; m++) {
+        var lab = String(d.labels[m]);
+        if (lab.length > IMPORT_LIMITS.label || lab.indexOf(",") !== -1) return importFail("a label is too long.");
+      }
+      labelStr = d.labels.join(",");
+    }
+
+    var radio = form.querySelector('input[name="type"][value="' + d.type + '"]');
+    if (!radio) return importFail("unsupported chart type.");
+    radio.checked = true;
+    radio.dispatchEvent(new Event("change", { bubbles: true }));
+    if (isScatter) scatterData.value = scatterText; else dataInput.value = dataStr;
+    for (var e = 0; e < 4; e++) {
+      var f = document.getElementById("data" + (e + 2));
+      if (f) f.value = extra[e] || "";
+    }
+    var labelsInput = document.getElementById("labels");
+    if (labelsInput) labelsInput.value = labelStr;
+    if (typeof form.requestSubmit === "function") form.requestSubmit(); else generateBtn.click();
+  }
+  // ---- Upload an Excel or CSV file on this page (read in the browser, never uploaded) ----
+  var fileInput = document.getElementById("file-import");
+  var importNote = document.getElementById("import-note");
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement("script");
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = function () { reject(new Error("Could not load the file reader. Check your connection and try again.")); };
+      document.head.appendChild(s);
+    });
+  }
+  function setNote(text) {
+    if (!importNote) return;
+    importNote.textContent = text || "";
+    importNote.hidden = !text;
+  }
+  if (fileInput) {
+    fileInput.addEventListener("change", async function () {
+      clearError();
+      setNote("");
+      var f = fileInput.files && fileInput.files[0];
+      if (!f) return;
+      var MAX = 2 * 1024 * 1024;
+      if (f.size > MAX) {
+        fileInput.value = "";
+        return showError("File is too big (" + (f.size / 1048576).toFixed(1) + " MB). The limit is 2 MB.");
+      }
+      setNote("Reading file...");
+      try {
+        if (!window.XLSX) await loadScript("/xlsx.js");
+        if (!window.ChartLabImport) await loadScript("/import.js");
+        var buf = await f.arrayBuffer();
+        var checked = form.querySelector('input[name="type"]:checked');
+        var type = checked ? checked.value : "bar";
+        var result = window.ChartLabImport.buildImport(buf, f.name, type, window.XLSX);
+        setNote("");
+        fillFromPayload(result.payload);
+        if (result.notes && result.notes.length) setNote(result.notes.join(" "));
+      } catch (err) {
+        setNote("");
+        var isLimit = err && window.ChartLabImport && err instanceof window.ChartLabImport.ImportError;
+        showError(isLimit ? err.message : (err && err.message) || "Could not read this file.");
+      } finally {
+        fileInput.value = "";
+      }
+    });
+  }
+
+  applyImport();
+
   // Accepts "x,y" lines (easy form) or a JSON array (still supported).
   function parseScatter(raw) {
     if (raw.charAt(0) === "[") {

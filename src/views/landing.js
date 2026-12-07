@@ -52,6 +52,10 @@ export function renderLanding() {
       <p class="landing-subtitle">${LANDING.hero.subtitle}</p>
       <a class="btn btn-primary btn-lg" href="/create">Create a chart</a>
       <p class="landing-note">${LANDING.hero.note}</p>
+      <p class="fx-addon">
+        <a class="btn btn-secondary" href="https://addons.mozilla.org/addon/chart-lab-excel-to-chart/" target="_blank" rel="noopener">Get the Add-on for Firefox</a>
+        <span class="fx-addon-note">Turn an Excel or CSV file into a chart from the toolbar.</span>
+      </p>
     </section>
 
     <section class="landing-section">

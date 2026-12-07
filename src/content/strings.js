@@ -18,11 +18,11 @@ export const NAV = [
   { path: "/privacy", label: "Privacy" },
   { path: "/cookies", label: "Cookies" },
   { path: "/terms", label: "Terms" },
+  { path: "/extension-privacy", label: "Extension privacy" },
 ];
 
-export const FOOTER_NOTE = `© ${new Date().getFullYear()} Chart Lab. All rights reserved.`;
-
-// Ad slots — placeholders for now. No external scripts.
+// Ad slots: the two boxes on each page. The ads themselves load
+// from public/ads.js, inside isolated iframes.
 export const AD_SLOTS = {
   top: { label: "Advertisement", height: 60 },
   bottom: { label: "Advertisement", height: 60 },
